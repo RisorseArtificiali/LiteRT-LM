@@ -25,6 +25,8 @@ jobs:
 
       - name: Set up Android SDK + NDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
 
       - name: Install NDK 27.0.12077973
         run: sdkmanager --install "ndk;27.0.12077973"
