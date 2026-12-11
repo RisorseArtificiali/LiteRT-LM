@@ -44,7 +44,9 @@ jobs:
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.0.12077973
-        run: bazel build -c opt --config=android_arm64 //omni:omni_runner
+        run: bazel build -c opt --config=android_arm64
+            --linkopt=-Wl,-z,max-page-size=16384
+            //omni:omni_runner
 
       - name: Collect the binary and its needed shared libraries
         run: |
