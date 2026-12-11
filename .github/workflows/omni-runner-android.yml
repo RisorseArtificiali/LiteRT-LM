@@ -1,0 +1,62 @@
+name: Build omni_runner for Android arm64
+
+# TASK-1160 bridge: a reproducible build of the audio-capable omni_runner
+# (//omni:omni_runner) for android arm64, from the pinned v0.19.0 sources.
+# Triggered manually; the artifact is the provenance (build from the tag,
+# log attached). NOT built from a workstation.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the pinned tag
+        uses: actions/checkout@v4
+        with:
+          ref: v0.19.0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 27.0.12077973
+        run: sdkmanager --install "ndk;27.0.12077973"
+
+      - name: Install bazelisk
+        run: |
+          curl -sL -o /usr/local/bin/bazel https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-amd64
+          chmod +x /usr/local/bin/bazel
+
+      - name: Build omni_runner (android arm64)
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.0.12077973
+        run: bazel build -c opt --config=android_arm64 //omni:omni_runner
+
+      - name: Collect the binary and its needed shared libraries
+        run: |
+          mkdir -p dist
+          READELF=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf
+          BIN=bazel-bin/omni/omni_runner
+          cp "$BIN" dist/omni_runner
+          # every DT_NEEDED .so that bazel produced, resolved from the runfiles tree
+          "$READELF" -d "$BIN" | grep NEEDED | awk '{print $NF}' | tr -d '[]' | while read -r so; do
+            case "$so" in
+              libc.so|libm.so|libdl.so|liblog.so|libandroid.so|libc++_shared.so|libEGL.so|libGLESv2.so|libvulkan.so|libnativewindow.so|libneuralnetworks.so) ;;
+              *)
+                found=$(find bazel-bin bazel-external -name "$so" -type f 2>/dev/null | head -1)
+                if [ -n "$found" ]; then cp "$found" "dist/$so"; echo "bundled $so"; else echo "MISSING (system?): $so"; fi ;;
+            esac
+          done
+      - name: Upload the artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omni_runner-android-arm64
+          path: dist/
