@@ -23,13 +23,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK + NDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-
       - name: Install NDK 27.0.12077973
-        run: sdkmanager --install "ndk;27.0.12077973"
+        # The runner image ships the SDK at /usr/local/lib/android/sdk with
+        # cmdline-tools; accept the licenses and add the NDK directly (the
+        # setup-android action injects the deprecated `tools` package by
+        # default and fails).
+        run: |
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --licenses > /dev/null || true
+          yes | $SDKM --install "ndk;27.0.12077973" > /dev/null
 
       - name: Install bazelisk
         run: |
