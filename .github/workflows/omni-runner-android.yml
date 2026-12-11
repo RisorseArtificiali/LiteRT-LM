@@ -35,8 +35,9 @@ jobs:
 
       - name: Install bazelisk
         run: |
-          curl -sL -o /usr/local/bin/bazel https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-amd64
-          chmod +x /usr/local/bin/bazel
+          curl -sL -o /tmp/bazel https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-amd64
+          chmod +x /tmp/bazel
+          sudo mv /tmp/bazel /usr/local/bin/bazel
 
       - name: Build omni_runner (android arm64)
         env:
